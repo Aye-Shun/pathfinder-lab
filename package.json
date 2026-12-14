@@ -1,11 +1,33 @@
 {
   "name": "pathfinder-lab",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "An interactive grid for comparing breadth-first search and Dijkstra's algorithm.",
+  "description": "Interactive grid pathfinding lab: watch BFS, Dijkstra, A* and Greedy best-first search explore a map you draw, then compare them side by side. No dependencies, no build step.",
+  "keywords": [
+    "pathfinding",
+    "a-star",
+    "dijkstra",
+    "breadth-first-search",
+    "greedy-best-first-search",
+    "binary-heap",
+    "priority-queue",
+    "maze-generation",
+    "algorithm-visualization",
+    "vanilla-javascript",
+    "es-modules",
+    "github-pages"
+  ],
+  "author": "Kenneth Park",
+  "homepage": "https://aye-shun.github.io/pathfinder-lab/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aye-Shun/pathfinder-lab.git"
+  },
   "scripts": {
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "bench": "node scripts/bench.mjs",
+    "preview": "node scripts/render-preview.mjs"
   },
   "engines": {
     "node": ">=22"
