@@ -3,48 +3,166 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1320" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Watch BFS, Dijkstra, A* and Greedy best-first search explore a grid you draw, and compare them side by side.">
   <title>Pathfinder Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%234f46e5'/%3E%3Cpath d='M4 12V8h4V4h4' stroke='%23fbbf24' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="src/style.css">
+  <script>
+    // Apply a saved theme before first paint to avoid a flash.
+    try { const t = localStorage.getItem('pathfinder-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
 </head>
 <body>
-<main>
-  <h1>Pathfinding demo</h1>
-  <section aria-label="Pathfinding lab">
-    <div class="toolbar">
-      <label for="algorithm">Algorithm:</label>
-      <select id="algorithm">
-        <option value="dijkstra">Dijkstra (lowest cost)</option>
-        <option value="bfs">BFS (fewest steps)</option>
-      </select>
-      <button id="run">Run search</button>
-      <button id="example">Load example</button>
-      <button id="reset">Reset map</button>
+<a class="skip-link" href="#grid-section">Skip to the map</a>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" rx="3"/><path d="M4 12V8h4V4h4"/></svg>
+    <div>
+      <h1>Pathfinder Lab</h1>
+      <p class="tagline">Draw a map, then watch four search algorithms find their way across it.</p>
     </div>
-    <div class="paint" aria-label="Paint tools">
-      <span>Paint:</span>
-      <button data-mode="wall" aria-pressed="true">Wall</button>
-      <button data-mode="terrain" aria-pressed="false">Terrain (cost 5)</button>
-      <button data-mode="erase" aria-pressed="false">Erase</button>
-      <button data-mode="start" aria-pressed="false">Start</button>
-      <button data-mode="goal" aria-pressed="false">Goal</button>
-    </div>
-    <p class="hint">Click a cell to use the selected paint tool. Refreshing resets the map.</p>
-    <div class="grid-scroll">
-      <div id="grid" aria-label="Editable map, 12 rows and 20 columns"></div>
-    </div>
-    <p id="status" role="status">Ready.</p>
-    <div class="legend">
-      <span>Green: start (S)</span>
-      <span>Purple: goal (G)</span>
-      <span>Blue: explored</span>
-      <span>Yellow: route</span>
-    </div>
-  </section>
-  <p class="notes"><strong>BFS</strong> finds the fewest steps. <strong>Dijkstra</strong> finds the lowest total entry cost.
-    Walls are blocked; normal cells cost 1 and terrain cells cost 5. The starting cell costs nothing.
-    Both algorithms move up, right, down, or left.</p>
+  </div>
+  <div class="top-actions">
+    <a class="ghost-link" href="https://github.com/Aye-Shun/pathfinder-lab">Source</a>
+    <button id="theme" class="icon-button" type="button" aria-label="Switch to dark theme" title="Switch theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9A7 7 0 0 1 12 3z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="controls" aria-label="Controls">
+    <section class="panel">
+      <h2>Search</h2>
+      <label class="field" for="algorithm">Algorithm
+        <select id="algorithm">
+          <option value="astar">A* (Manhattan)</option>
+          <option value="dijkstra">Dijkstra</option>
+          <option value="bfs">Breadth-first search</option>
+          <option value="greedy">Greedy best-first</option>
+        </select>
+      </label>
+      <p id="algorithm-note" class="note"></p>
+      <div class="row">
+        <button id="run" class="primary" type="button">Run search</button>
+        <button id="compare" type="button">Compare all</button>
+      </div>
+      <div class="row">
+        <label class="check"><input id="animate" type="checkbox" checked> Animate</label>
+        <button id="skip" type="button" disabled>Skip animation</button>
+      </div>
+      <label class="field" for="speed">Speed <output id="speed-out" for="speed"></output>
+        <input id="speed" type="range" min="1" max="8" step="1" value="5">
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2>Draw</h2>
+      <div class="segmented" role="group" aria-label="Paint tool">
+        <button type="button" data-tool="wall" aria-pressed="true">Wall</button>
+        <button type="button" data-tool="terrain" aria-pressed="false">Terrain</button>
+        <button type="button" data-tool="erase" aria-pressed="false">Erase</button>
+      </div>
+      <label class="field" for="terrain-cost">Terrain cost <output id="terrain-cost-out" for="terrain-cost"></output>
+        <input id="terrain-cost" type="range" min="2" max="9" step="1" value="5">
+      </label>
+      <label class="check"><input id="weighted" type="checkbox" checked> Use terrain weights</label>
+      <p class="note">Off: every open cell costs 1, so terrain is just scenery.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Generate</h2>
+      <label class="field" for="maze-algorithm">Maze generator
+        <select id="maze-algorithm">
+          <option value="backtracker">Recursive backtracker</option>
+          <option value="prim">Randomized Prim's</option>
+        </select>
+      </label>
+      <label class="check"><input id="maze-loops" type="checkbox" checked> Add loops (more than one route)</label>
+      <div class="row">
+        <button id="maze" type="button">Random maze</button>
+        <button id="scatter" type="button">Scatter terrain</button>
+      </div>
+      <button id="example" type="button">Load example</button>
+    </section>
+
+    <section class="panel">
+      <h2>Grid</h2>
+      <label class="field" for="size">Size
+        <select id="size">
+          <option value="small">Small, 15 × 25</option>
+          <option value="medium" selected>Medium, 21 × 41</option>
+          <option value="large">Large, 31 × 61</option>
+          <option value="xl">Extra large, 41 × 81</option>
+        </select>
+      </label>
+      <div class="row wrap">
+        <button id="clear-search" type="button">Clear search</button>
+        <button id="clear-walls" type="button">Clear walls</button>
+        <button id="clear-terrain" type="button">Clear terrain</button>
+        <button id="reset" type="button" class="danger">Reset all</button>
+      </div>
+    </section>
+  </aside>
+
+  <div class="stage">
+    <section id="grid-section" class="panel map-panel" aria-labelledby="map-title" tabindex="-1">
+      <div class="map-head">
+        <h2 id="map-title">Map</h2>
+        <p id="status" role="status">Ready.</p>
+        <p id="progress" class="progress" aria-hidden="true"></p>
+      </div>
+      <div class="grid-wrap">
+        <div id="grid" role="grid" aria-labelledby="map-title" aria-describedby="grid-help"></div>
+      </div>
+      <ul class="legend" aria-label="Legend">
+        <li><span class="swatch start"></span>Start</li>
+        <li><span class="swatch goal"></span>Goal</li>
+        <li><span class="swatch wall"></span>Wall</li>
+        <li><span class="swatch terrain"></span>Terrain (2 to 9)</li>
+        <li><span class="swatch visited"></span>Explored</li>
+        <li><span class="swatch path"></span>Route</li>
+      </ul>
+      <p id="grid-help" class="note">
+        Drag on the map to paint. Drag the start or goal to move it; after a search the route updates as you edit.
+        Keyboard: focus the map, move with the arrow keys, <kbd>Space</kbd> paints, <kbd>S</kbd> / <kbd>G</kbd> place the start / goal,
+        hold <kbd>Shift</kbd> with an arrow key to paint as you move.
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="results-title">
+      <div class="map-head">
+        <h2 id="results-title">Comparison</h2>
+        <p id="results-note" class="note">Run a search or press <strong>Compare all</strong> to fill this in.</p>
+      </div>
+      <div class="table-wrap">
+        <table id="results">
+          <thead>
+            <tr>
+              <th scope="col">Algorithm</th>
+              <th scope="col">Path length <span class="unit">moves</span></th>
+              <th scope="col">Path cost</th>
+              <th scope="col">Nodes visited</th>
+              <th scope="col">Peak frontier</th>
+              <th scope="col">Time <span class="unit">ms</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="note">Times are the median of a few runs in your browser, so treat them as rough. Path cost counts each cell entered; the start is free.</p>
+    </section>
+  </div>
 </main>
+
+<footer class="footer">
+  <p><strong>BFS</strong> finds the fewest moves. <strong>Dijkstra</strong> and <strong>A*</strong> find the lowest total cost; A* uses a
+    Manhattan-distance estimate to skip cells that can't be on a better route. <strong>Greedy</strong> chases the estimate and makes no promises.
+    Moves go up, right, down or left.</p>
+</footer>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>
